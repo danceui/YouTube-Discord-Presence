@@ -26,6 +26,7 @@ chrome_reader.py  ──►  main.py（每 2 秒轮询，检测切歌/暂停/拖
 | `discord_presence.py` | 组装 Rich Presence，按来源切换 Discord 应用 |
 | `main.py` | 主循环，变化检测、Discord 断线重连 |
 | `config.py` | 配置项，可用 `.env` 文件或环境变量覆盖 |
+| `scripts/launchd.sh` | 安装/管理 launchd 后台服务（登录后自动启动） |
 | `.env.example` | 本地配置模板，复制为 `.env`（不会上传到 git） |
 
 ## 准备
@@ -34,7 +35,7 @@ chrome_reader.py  ──►  main.py（每 2 秒轮询，检测切歌/暂停/拖
    - `YouTube Music`：命名 `YouTube Music`，复制 **Application ID**，粘贴到 `YT_MUSIC_CLIENT_ID`。
    - `YouTube Video`：命名 `YouTube Video`，复制 **Application ID**，粘贴到 `YT_VIDEO_CLIENT_ID`。
 2. **Chrome 设置**：菜单栏 **显示 → 开发者 → 允许 Apple 事件中的 JavaScript**（View → Developer → Allow JavaScript from Apple Events）。
-3. **自动化权限**：首次运行时 macOS 会询问是否允许终端控制 Google Chrome，点允许。若误点拒绝，去 系统设置 → 隐私与安全性 → 自动化 里打开。
+3. **自动化权限**：首次运行时 macOS 会询问是否允许控制 Google Chrome，点允许。在终端里测试时问的是终端/VS Code，launchd 后台启动时问的是 python，两者要分别允许。若误点拒绝，去 系统设置 → 隐私与安全性 → 自动化 里打开。
 4. **Discord 设置**：用户设置 → 活动隐私 → 打开「与他人分享你的活动状态」。
 
 ## 运行
@@ -50,39 +51,26 @@ open -e .env
 # 先单独测试能否读到歌曲信息（YT Music 里放一首歌）
 .venv/bin/python chrome_reader.py
 
-.venv/bin/python main.py
+# 安装为 launchd 服务：立即在后台启动，以后每次登录自动启动
+scripts/launchd.sh install
 ```
 
 ## 后台运行与管理
 
-### 推荐：用 launchd（登录后自动启动）
+程序由 launchd 管理（登录后自动启动，崩溃后自动拉起），统一用 `scripts/launchd.sh`：
 
 ```bash
-scripts/launchd.sh install     # 安装并立即启动；以后每次登录自动启动，崩溃后自动拉起
 scripts/launchd.sh status      # 查看状态（state = running 即在运行）
 scripts/launchd.sh restart     # 改了代码或 .env 之后重启
+scripts/launchd.sh stop        # 停止（会先清除 Discord 上的状态）；下次登录或 start 时再启动
+scripts/launchd.sh start       # stop 之后重新启动
 scripts/launchd.sh log         # 实时查看日志（Ctrl+C 退出查看，不影响主程序）
-scripts/launchd.sh uninstall   # 停止并移除（会先清除 Discord 上的状态）
+scripts/launchd.sh uninstall   # 停止并取消自启动
+scripts/launchd.sh install     # 重新安装（比如移动了项目目录之后）
 ```
 
 - 日志写到项目目录下的 `presence.log`（超过 1 MB 自动轮转，最多保留 `presence.log.1`、`presence.log.2`）。启动阶段的报错（比如依赖没装）在 `presence.launchd.err`。
 - 程序出错退出时 launchd 会每 30 秒重新拉起一次。如果是配置错误（比如两个 ID 都没填），日志里会反复出现同一条报错，改好 `.env` 后 `restart` 即可。
-- 已经用下面的 `nohup` 方式在跑的话，先 `pkill -f "python.*main.py"` 停掉再 `install`，脚本会检查。
-
-### 临时运行：nohup
-
-关掉终端也会继续运行，但重启电脑后不会自动启动。
-
-```bash
-# 启动（后台）
-LOG_FILE=presence.log nohup .venv/bin/python main.py > /dev/null 2>&1 &
-
-# 停止（会先清除 Discord 上的状态再退出）
-pkill -f "python.*main.py"
-
-# 查看是否在运行（有输出 = 在运行；出现多行说明重复启动了，先停止再启动）
-pgrep -fl "python.*main.py"
-```
 
 ## 调试
 
@@ -90,10 +78,11 @@ pgrep -fl "python.*main.py"
 # 1. 单独测试读取 Chrome：打印当前曲目，没在放歌时为 None
 .venv/bin/python chrome_reader.py
 
-# 2. 前台运行，日志直接打印到终端（先停止后台进程，避免两个同时运行）
-pkill -f "python.*main.py"; .venv/bin/python main.py
+# 2. 前台运行，日志直接打印到终端（先停掉后台服务，避免两个同时运行；调试完 start 恢复）
+scripts/launchd.sh stop; .venv/bin/python main.py
+scripts/launchd.sh start
 
-# 3. 临时修改配置，不改 config.py
+# 3. 临时修改配置，不改 config.py（同样先 stop）
 POLL_INTERVAL=1 SHOW_BUTTON=false .venv/bin/python main.py
 
 # 4. 检查 Discord 客户端的本地 IPC 管道是否存在（没有输出 = Discord 没开）
@@ -109,7 +98,7 @@ osascript -e 'tell application "Google Chrome" to count windows'
 | 日志 / 现象 | 原因 |
 | --- | --- |
 | `Chrome 未允许 AppleScript 执行 JavaScript` | Chrome 菜单栏 显示 → 开发者 → 允许 Apple 事件中的 JavaScript |
-| `没有控制 Chrome 的权限` | 系统设置 → 隐私与安全性 → 自动化，允许终端/VS Code 控制 Google Chrome |
+| `没有控制 Chrome 的权限` | 系统设置 → 隐私与安全性 → 自动化，允许 python（后台运行时）或终端/VS Code（前台调试时）控制 Google Chrome |
 | 一直 `等待 Discord 客户端启动…` | Discord 桌面版没开（网页版不行），可用上面第 4 条检查 |
 | 有 `更新` 日志但 Discord 上看不到 | Discord 用户设置 → 活动隐私 没打开，或 Application ID 不对 |
 | `AppleScript 无法识别 Chrome 的命令`（-2741） | Chrome 刚重启或更新过。持续 60 秒后程序会自动重启自己，一般无需处理 |
@@ -128,7 +117,7 @@ osascript -e 'tell application "Google Chrome" to count windows'
 | `POLL_INTERVAL` | `2` | 轮询间隔（秒） |
 | `SEEK_THRESHOLD` | `3` | 进度偏差超过 N 秒视为拖动，重新同步进度条 |
 | `FALLBACK_IMAGE` | 空 | 封面不可用时的备用图（开发者后台 Art Assets 里上传的 key） |
-| `LOG_FILE` | 空 | 日志文件路径；留空 = 输出到终端 |
+| `LOG_FILE` | 空 | 日志文件路径；留空 = 输出到终端。launchd 运行时固定为项目目录下的 `presence.log`，这里的设置不生效 |
 | `SHOW_BUTTON` | `true` | 显示 “Listen on YouTube Music” / “Watch on YouTube” 按钮（自己看不到，别人能看到） |
 
 ## 已知限制

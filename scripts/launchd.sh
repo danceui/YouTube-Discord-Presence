@@ -1,7 +1,7 @@
 #!/bin/bash
 # 用 launchd 管理后台运行：登录后自动启动、崩溃后自动拉起。
 #
-# 用法：scripts/launchd.sh install | uninstall | restart | status | log
+# 用法：scripts/launchd.sh install | uninstall | start | stop | restart | status | log
 set -euo pipefail
 
 LABEL="local.yt-discord-presence"
@@ -87,6 +87,17 @@ case "$cmd" in
     rm -f "$PLIST"
     echo "已停止并移除 $LABEL"
     ;;
+  start)
+    is_loaded || { echo "未安装，先运行：$0 install" >&2; exit 1; }
+    launchctl kickstart "$DOMAIN/$LABEL"
+    echo "已启动"
+    ;;
+  stop)
+    # 发 SIGTERM：程序清除 Discord 状态后以 0 退出，launchd 不会拉起（直到下次登录或 start）
+    is_loaded || { echo "未安装" >&2; exit 1; }
+    launchctl kill SIGTERM "$DOMAIN/$LABEL" 2>/dev/null || true
+    echo "已停止（下次登录或运行 $0 start 时再启动）"
+    ;;
   restart)
     is_loaded || { echo "未安装，先运行：$0 install" >&2; exit 1; }
     launchctl kickstart -k "$DOMAIN/$LABEL"
@@ -94,7 +105,7 @@ case "$cmd" in
     ;;
   status)
     if is_loaded; then
-      launchctl print "$DOMAIN/$LABEL" | grep -E "^\s*(state|pid|last exit code|runs) =" || true
+      launchctl print "$DOMAIN/$LABEL" | grep -E "^$(printf '\t')(state|pid|last exit code|runs) =" || true
     else
       echo "未安装"
     fi
@@ -103,7 +114,7 @@ case "$cmd" in
     exec tail -f "$LOG_FILE"
     ;;
   *)
-    echo "用法：$0 install | uninstall | restart | status | log" >&2
+    echo "用法：$0 install | uninstall | start | stop | restart | status | log" >&2
     exit 1
     ;;
 esac
