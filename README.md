@@ -1,6 +1,6 @@
-# Chrome YT Music → Discord Rich Presence
+# Chrome YT Music/Video → Discord Rich Presence
 
-把 Chrome 里 YouTube Music 网页版正在播放的歌，显示成 Discord 的 “Listening to …” 状态（歌名、歌手、专辑封面、进度条）；可选地把正在看的 YouTube 视频显示成 “Watching …”（标题、频道、缩略图，不显示时长）。仅支持 macOS，需要 Python 3.10+。
+把 Chrome 里 YouTube Music 网页版正在播放的歌，显示成 Discord 的 “Listening to（歌名、歌手、专辑封面、进度条）” 状态；把正在看的 YouTube 视频显示成 “Watching（标题、频道、缩略图，不显示时长）”。仅支持 macOS，需要 Python 3.10+。
 
 ## 工作原理
 
