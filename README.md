@@ -6,9 +6,11 @@
 
 ```
 Chrome (music.youtube.com / www.youtube.com/watch，跳过无痕窗口)
+   │  
    │  AppleScript 让标签页执行 JS：navigator.mediaSession + <video>
    ▼
 chrome_reader.py  ──►  main.py（每 2 秒轮询，检测切歌/暂停/拖进度）
+                           │  
                            │  只在状态变化时推送
                            ▼
                  discord_presence.py（pypresence，本地 IPC 连 Discord 客户端）
@@ -24,8 +26,9 @@ chrome_reader.py  ──►  main.py（每 2 秒轮询，检测切歌/暂停/拖
 
 ## 准备
 
-1. **建 Discord 应用**：打开 <https://discord.com/developers/applications> → New Application，名字建议叫 `YouTube Music`（会显示为 “Listening to YouTube Music”）。复制 **Application ID**。
-   - 如果也想显示 YouTube 视频：再建一个应用，名字叫 `YouTube`（显示为 “Watching YouTube”），把它的 ID 填到 `YOUTUBE_CLIENT_ID`。不填则只显示 YouTube Music。
+1. **建 Discord 应用**：打开 <https://discord.com/developers/applications>，点击New Application。
+   - `YouTube Music`：命名`YouTube Music`，复制 **Application ID**，粘贴到 `DISCORD_CLIENT_ID`。
+   - `YouTube Video`：命名 `YouTube Video`，复制 **Application ID**，粘贴到 `YOUTUBE_CLIENT_ID`。
 2. **Chrome 设置**：菜单栏 **显示 → 开发者 → 允许 Apple 事件中的 JavaScript**（View → Developer → Allow JavaScript from Apple Events）。
 3. **自动化权限**：首次运行时 macOS 会询问是否允许终端控制 Google Chrome，点允许。若误点拒绝，去 系统设置 → 隐私与安全性 → 自动化 里打开。
 4. **Discord 设置**：用户设置 → 活动隐私 → 打开「与他人分享你的活动状态」。
