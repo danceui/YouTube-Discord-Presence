@@ -48,7 +48,24 @@ open -e .env
 
 ## 后台运行与管理
 
-以下命令都在项目目录下执行。后台运行时通过 `LOG_FILE` 把日志写入 `presence.log`（超过 1 MB 自动轮转，最多保留 `presence.log.1`、`presence.log.2`），关掉终端也会继续运行（重启电脑后需要重新启动）。
+### 推荐：用 launchd（登录后自动启动）
+
+```bash
+scripts/launchd.sh install     # 安装并立即启动；以后每次登录自动启动，崩溃后自动拉起
+scripts/launchd.sh status      # 查看状态（state = running 即在运行）
+scripts/launchd.sh restart     # 改了代码或 .env 之后重启
+scripts/launchd.sh log         # 实时查看日志（Ctrl+C 退出查看，不影响主程序）
+scripts/launchd.sh uninstall   # 停止并移除（会先清除 Discord 上的状态）
+```
+
+- 日志写到项目目录下的 `presence.log`（超过 1 MB 自动轮转，最多保留 `presence.log.1`、`presence.log.2`）。启动阶段的报错（比如依赖没装）在 `presence.launchd.err`。
+- 首次由 launchd 启动时，macOS 会再问一次是否允许 **python** 控制 Google Chrome（之前允许的是终端 / VS Code，不通用），点允许。错过了就去 系统设置 → 隐私与安全性 → 自动化 里打开。
+- 程序出错退出时 launchd 会每 30 秒重新拉起一次。如果是配置错误（比如两个 ID 都没填），日志里会反复出现同一条报错，改好 `.env` 后 `restart` 即可。
+- 已经用下面的 `nohup` 方式在跑的话，先 `pkill -f "python.*main.py"` 停掉再 `install`，脚本会检查。
+
+### 临时运行：nohup
+
+关掉终端也会继续运行，但重启电脑后不会自动启动。
 
 ```bash
 # 启动（后台）
@@ -57,14 +74,8 @@ LOG_FILE=presence.log nohup .venv/bin/python main.py > /dev/null 2>&1 &
 # 停止（会先清除 Discord 上的状态再退出）
 pkill -f "python.*main.py"
 
-# 重启（改了代码或 config.py 之后需要重启才生效）
-pkill -f "python.*main.py"; sleep 1; LOG_FILE=presence.log nohup .venv/bin/python main.py > /dev/null 2>&1 &
-
 # 查看是否在运行（有输出 = 在运行；出现多行说明重复启动了，先停止再启动）
 pgrep -fl "python.*main.py"
-
-# 实时查看日志（Ctrl+C 退出查看，不影响主程序）
-tail -f presence.log
 ```
 
 ## 调试
@@ -104,8 +115,10 @@ osascript -e 'tell application "Google Chrome" to count windows'
 
 | 变量 | 默认 | 说明 |
 | --- | --- | --- |
-| `DISCORD_CLIENT_ID` | 无（必填） | Discord 应用 ID |
+| `DISCORD_CLIENT_ID` | 空 | YouTube Music 用的 Discord 应用 ID，留空 = 不显示音乐 |
 | `YOUTUBE_CLIENT_ID` | 空 | YouTube 视频用的 Discord 应用 ID，留空 = 不显示视频 |
+
+两个 ID 至少要填一个。
 | `CHROME_APP` | `Google Chrome` | 也可以是 `Google Chrome Beta` 等 |
 | `READ_ERROR_GRACE` | `30` | 读取 Chrome 连续出错超过 N 秒才清除卡片；之前保持原状态，避免偶发超时导致闪烁 |
 | `POLL_INTERVAL` | `2` | 轮询间隔（秒） |

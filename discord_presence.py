@@ -18,6 +18,10 @@ from chrome_reader import Track
 _MAX_TEXT = 128
 _MAX_IMAGE_URL = 256
 
+# Discord 没开时的重连退避：失败后等 2、4、8… 秒再试，最多 30 秒
+_RETRY_MIN = 2.0
+_RETRY_MAX = 30.0
+
 
 def _text(s: str | None) -> str | None:
     if not s:
@@ -30,12 +34,23 @@ def _text(s: str | None) -> str | None:
     return s
 
 
+def _close_loop(rpc: Presence) -> None:
+    loop = getattr(rpc, "loop", None)
+    if loop is not None and not loop.is_closed():
+        try:
+            loop.close()
+        except Exception:
+            pass
+
+
 class DiscordPresence:
     def __init__(self, client_id: str, fallback_image: str | None = None, show_button: bool = True):
         self.client_id = client_id
         self.fallback_image = fallback_image
         self.show_button = show_button
         self._rpc: Presence | None = None
+        self._retry_delay = 0.0  # 0 = 上次没有失败，可以立即连接
+        self._next_try = 0.0  # 在这个时间（time.monotonic）之前不再尝试连接
 
     @property
     def connected(self) -> bool:
@@ -51,12 +66,20 @@ class DiscordPresence:
                 return False
             # Discord 被关掉或重启了：丢掉旧连接，下面立即重连
             self._drop()
+        now = time.monotonic()
+        if now < self._next_try:
+            return None  # 退避中，暂不重试
         rpc = Presence(self.client_id)
         try:
             rpc.connect()
         except (PyPresenceException, ConnectionError, FileNotFoundError, OSError):
+            # pypresence 连接失败时不会关闭它新建的事件循环，这里手动关掉，避免泄漏文件描述符
+            _close_loop(rpc)
+            self._retry_delay = min(max(self._retry_delay * 2, _RETRY_MIN), _RETRY_MAX)
+            self._next_try = now + self._retry_delay
             return None
         self._rpc = rpc
+        self._retry_delay = self._next_try = 0.0
         return True
 
     def _alive(self) -> bool:
@@ -76,6 +99,8 @@ class DiscordPresence:
                 self._rpc.close()
             except Exception:
                 pass
+            finally:
+                _close_loop(self._rpc)  # close() 发送数据失败时不会关事件循环
         self._rpc = None
 
     def _call(self, method: str, **kwargs) -> bool:

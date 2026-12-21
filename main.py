@@ -122,14 +122,20 @@ def _restart() -> None:
 def main() -> int:
     _setup_logging()
 
-    if not config.DISCORD_CLIENT_ID:
-        log.error("请先设置 DISCORD_CLIENT_ID：cp .env.example .env 后填入（见 README）")
+    if not config.DISCORD_CLIENT_ID and not config.YOUTUBE_CLIENT_ID:
+        log.error("请先设置 DISCORD_CLIENT_ID 和/或 YOUTUBE_CLIENT_ID：cp .env.example .env 后填入（见 README）")
         return 1
     if sys.platform != "darwin":
         log.error("目前只支持 macOS（依赖 AppleScript 读取 Chrome）")
         return 1
 
-    syncers = [Syncer("music", DiscordPresence(config.DISCORD_CLIENT_ID, config.FALLBACK_IMAGE, config.SHOW_BUTTON))]
+    syncers: list[Syncer] = []
+    if config.DISCORD_CLIENT_ID:
+        syncers.append(
+            Syncer("music", DiscordPresence(config.DISCORD_CLIENT_ID, config.FALLBACK_IMAGE, config.SHOW_BUTTON))
+        )
+    else:
+        log.info("未设置 DISCORD_CLIENT_ID，只显示 YouTube 视频")
     if config.YOUTUBE_CLIENT_ID:
         syncers.append(
             Syncer("video", DiscordPresence(config.YOUTUBE_CLIENT_ID, config.FALLBACK_IMAGE, config.SHOW_BUTTON))
@@ -151,7 +157,11 @@ def main() -> int:
         while True:
             now = time.time()
             try:
-                playing = read_now_playing(config.CHROME_APP, include_youtube=bool(config.YOUTUBE_CLIENT_ID))
+                playing = read_now_playing(
+                    config.CHROME_APP,
+                    include_music=bool(config.DISCORD_CLIENT_ID),
+                    include_youtube=bool(config.YOUTUBE_CLIENT_ID),
+                )
                 if last_error is not None:
                     log.info("读取 Chrome 恢复正常")
                 last_error, error_since, dict_error_since = None, None, None

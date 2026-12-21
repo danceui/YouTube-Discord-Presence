@@ -24,6 +24,7 @@ _load_env_file(Path(__file__).resolve().parent / ".env")
 
 # 在 https://discord.com/developers/applications 新建应用，复制 Application ID。
 # 应用名就是 Discord 里显示的 “Listening to <应用名>”，建议起名 “YouTube Music”。
+# 留空则不读取 YouTube Music（此时 YOUTUBE_CLIENT_ID 必须填）。
 DISCORD_CLIENT_ID = os.getenv("DISCORD_CLIENT_ID", "")
 
 # 第二个 Discord 应用，用于 YouTube 视频（显示为 “Watching <应用名>”），建议起名 “YouTube”。

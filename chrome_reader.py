@@ -79,11 +79,10 @@ class ChromeDictionaryError(ChromeReaderError):
     """
 
 
-def _build_applescript(browser: str, include_youtube: bool) -> str:
+def _build_applescript(browser: str, include_music: bool, include_youtube: bool) -> str:
     js = _PAGE_JS.replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ")
-    url_test = f'u starts with "{MUSIC_PREFIX}"'
-    if include_youtube:
-        url_test += f' or u starts with "{VIDEO_PREFIX}"'
+    prefixes = [p for p, on in ((MUSIC_PREFIX, include_music), (VIDEO_PREFIX, include_youtube)) if on]
+    url_test = " or ".join(f'u starts with "{p}"' for p in prefixes) or "false"
     return f'''
 if application "{browser}" is not running then return ""
 set output to ""
@@ -132,7 +131,10 @@ def _pick(tracks: list[Track]) -> Track | None:
 
 
 def read_now_playing(
-    browser: str = "Google Chrome", include_youtube: bool = False, timeout: float = 5.0
+    browser: str = "Google Chrome",
+    include_youtube: bool = False,
+    timeout: float = 5.0,
+    include_music: bool = True,
 ) -> dict[str, Track | None]:
     """按来源返回当前播放内容：{"music": Track|None, "video": Track|None}。
 
@@ -141,7 +143,7 @@ def read_now_playing(
     try:
         proc = subprocess.run(
             ["osascript", "-"],
-            input=_build_applescript(browser, include_youtube),
+            input=_build_applescript(browser, include_music, include_youtube),
             capture_output=True,
             text=True,
             timeout=timeout,
