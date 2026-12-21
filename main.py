@@ -144,16 +144,17 @@ def main() -> int:
 
     log.info("启动，按 Ctrl+C 退出")
     last_error: str | None = None  # 同一个错误只记一次日志
+    error_since: float | None = None  # 连续读取出错的起始时间（任意错误）
     dict_error_since: float | None = None  # 连续出现 -2741 的起始时间
     restart = False
     try:
         while True:
             now = time.time()
             try:
-                playing = read_now_playing(config.BROWSER, include_youtube=bool(config.YOUTUBE_CLIENT_ID))
+                playing = read_now_playing(config.CHROME_APP, include_youtube=bool(config.YOUTUBE_CLIENT_ID))
                 if last_error is not None:
                     log.info("读取 Chrome 恢复正常")
-                last_error, dict_error_since = None, None
+                last_error, error_since, dict_error_since = None, None, None
             except ChromeReaderError as e:
                 if str(e) != last_error:
                     log.warning("%s", e)
@@ -166,7 +167,12 @@ def main() -> int:
                         break
                 else:
                     dict_error_since = None
-                playing = {}
+                error_since = error_since or now
+                if now - error_since < config.READ_ERROR_GRACE:
+                    # 偶发出错（如 osascript 超时）：保持卡片原样，下一轮再试
+                    time.sleep(config.POLL_INTERVAL)
+                    continue
+                playing = {}  # 持续出错：当作没在播放，清除卡片
             for s in syncers:
                 s.sync(playing.get(s.source), now)
             time.sleep(config.POLL_INTERVAL)

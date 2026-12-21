@@ -106,7 +106,8 @@ osascript -e 'tell application "Google Chrome" to count windows'
 | --- | --- | --- |
 | `DISCORD_CLIENT_ID` | 无（必填） | Discord 应用 ID |
 | `YOUTUBE_CLIENT_ID` | 空 | YouTube 视频用的 Discord 应用 ID，留空 = 不显示视频 |
-| `BROWSER` | `Google Chrome` | 也可以是 `Google Chrome Beta` 等 |
+| `CHROME_APP` | `Google Chrome` | 也可以是 `Google Chrome Beta` 等 |
+| `READ_ERROR_GRACE` | `30` | 读取 Chrome 连续出错超过 N 秒才清除卡片；之前保持原状态，避免偶发超时导致闪烁 |
 | `POLL_INTERVAL` | `2` | 轮询间隔（秒） |
 | `SEEK_THRESHOLD` | `3` | 进度偏差超过 N 秒视为拖动，重新同步进度条 |
 | `FALLBACK_IMAGE` | 空 | 封面不可用时的备用图（开发者后台 Art Assets 里上传的 key） |

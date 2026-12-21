@@ -30,8 +30,12 @@ DISCORD_CLIENT_ID = os.getenv("DISCORD_CLIENT_ID", "")
 # 留空则不读取 YouTube 视频，只显示 YouTube Music。
 YOUTUBE_CLIENT_ID = os.getenv("YOUTUBE_CLIENT_ID", "")
 
-# 读取的浏览器（AppleScript 里的应用名），也可以是 "Google Chrome Beta" 等
-BROWSER = os.getenv("BROWSER", "Google Chrome")
+# 读取的浏览器（AppleScript 里的应用名），也可以是 "Google Chrome Beta" 等。
+# 不叫 BROWSER：那是 Python webbrowser 模块和很多命令行工具共用的标准环境变量，容易被误读。
+CHROME_APP = os.getenv("CHROME_APP", "Google Chrome")
+
+# 读取 Chrome 连续出错超过多少秒才清除 Discord 卡片；在此之前保持原状态，避免偶发超时导致卡片闪烁
+READ_ERROR_GRACE = float(os.getenv("READ_ERROR_GRACE", "30"))
 
 # 轮询间隔（秒）
 POLL_INTERVAL = float(os.getenv("POLL_INTERVAL", "2"))
