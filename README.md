@@ -19,14 +19,14 @@ chrome_reader.py  ──►  main.py（每 2 秒轮询，检测切歌/暂停/拖
 | 文件 | 作用 |
 | --- | --- |
 | `chrome_reader.py` | 读取标题、歌手/频道、专辑、封面 URL、进度、时长、是否暂停、是否广告 |
-| `discord_presence.py` | 组装 Rich Presence（音乐 Listening + 进度条，视频 Watching 无时长），按来源切换 Discord 应用 |
+| `discord_presence.py` | 组装 Rich Presence，按来源切换 Discord 应用 |
 | `main.py` | 主循环，变化检测、Discord 断线重连 |
 | `config.py` | 配置项，可用 `.env` 文件或环境变量覆盖 |
 | `.env.example` | 本地配置模板，复制为 `.env`（不会上传到 git） |
 
 ## 准备
 
-1. **建 Discord 应用**：打开 <https://discord.com/developers/applications>，点击New Application。
+1. **建 Discord 应用**：打开 [Discord Developer Portal](https://discord.com/developers/applications)，点击New Application。
    - `YouTube Music`：命名`YouTube Music`，复制 **Application ID**，粘贴到 `DISCORD_CLIENT_ID`。
    - `YouTube Video`：命名 `YouTube Video`，复制 **Application ID**，粘贴到 `YOUTUBE_CLIENT_ID`。
 2. **Chrome 设置**：菜单栏 **显示 → 开发者 → 允许 Apple 事件中的 JavaScript**（View → Developer → Allow JavaScript from Apple Events）。
@@ -39,7 +39,7 @@ chrome_reader.py  ──►  main.py（每 2 秒轮询，检测切歌/暂停/拖
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 
-# 填写自己的 Application ID（.env 已在 .gitignore 中，不会被提交）
+# 在 .env 中填写自己的 Application ID
 cp .env.example .env
 open -e .env
 
@@ -62,7 +62,6 @@ scripts/launchd.sh uninstall   # 停止并移除（会先清除 Discord 上的�
 ```
 
 - 日志写到项目目录下的 `presence.log`（超过 1 MB 自动轮转，最多保留 `presence.log.1`、`presence.log.2`）。启动阶段的报错（比如依赖没装）在 `presence.launchd.err`。
-- 首次由 launchd 启动时，macOS 会再问一次是否允许 **python** 控制 Google Chrome（之前允许的是终端 / VS Code，不通用），点允许。错过了就去 系统设置 → 隐私与安全性 → 自动化 里打开。
 - 程序出错退出时 launchd 会每 30 秒重新拉起一次。如果是配置错误（比如两个 ID 都没填），日志里会反复出现同一条报错，改好 `.env` 后 `restart` 即可。
 - 已经用下面的 `nohup` 方式在跑的话，先 `pkill -f "python.*main.py"` 停掉再 `install`，脚本会检查。
 
@@ -114,14 +113,12 @@ osascript -e 'tell application "Google Chrome" to count windows'
 
 ## 配置
 
-以下变量都可以写在 `.env` 里（`KEY=VALUE`，一行一个），也可以作为环境变量传入；环境变量优先。
+以下变量都可以写在 `.env` 里（`KEY=VALUE`，一行一个），也可以作为环境变量传入，两个 ID 至少要填一个，环境变量优先。
 
 | 变量 | 默认 | 说明 |
 | --- | --- | --- |
 | `DISCORD_CLIENT_ID` | 空 | YouTube Music 用的 Discord 应用 ID，留空 = 不显示音乐 |
-| `YOUTUBE_CLIENT_ID` | 空 | YouTube 视频用的 Discord 应用 ID，留空 = 不显示视频 |
-
-两个 ID 至少要填一个。
+| `YOUTUBE_CLIENT_ID` | 空 | YouTube Video 用的 Discord 应用 ID，留空 = 不显示视频 |
 | `CHROME_APP` | `Google Chrome` | 也可以是 `Google Chrome Beta` 等 |
 | `READ_ERROR_GRACE` | `30` | 读取 Chrome 连续出错超过 N 秒才清除卡片；之前保持原状态，避免偶发超时导致闪烁 |
 | `POLL_INTERVAL` | `2` | 轮询间隔（秒） |
