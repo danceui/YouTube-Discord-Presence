@@ -24,12 +24,12 @@ _load_env_file(Path(__file__).resolve().parent / ".env")
 
 # 在 https://discord.com/developers/applications 新建应用，复制 Application ID。
 # 应用名就是 Discord 里显示的 “Listening to <应用名>”，建议起名 “YouTube Music”。
-# 留空则不读取 YouTube Music（此时 YOUTUBE_CLIENT_ID 必须填）。
-DISCORD_CLIENT_ID = os.getenv("DISCORD_CLIENT_ID", "")
+# 留空则不读取 YouTube Music（此时 YT_VIDEO_CLIENT_ID 必须填）。
+YT_MUSIC_CLIENT_ID = os.getenv("YT_MUSIC_CLIENT_ID", "")
 
 # 第二个 Discord 应用，用于 YouTube 视频（显示为 “Watching <应用名>”），建议起名 “YouTube”。
 # 留空则不读取 YouTube 视频，只显示 YouTube Music。
-YOUTUBE_CLIENT_ID = os.getenv("YOUTUBE_CLIENT_ID", "")
+YT_VIDEO_CLIENT_ID = os.getenv("YT_VIDEO_CLIENT_ID", "")
 
 # 读取的浏览器（AppleScript 里的应用名），也可以是 "Google Chrome Beta" 等。
 # 不叫 BROWSER：那是 Python webbrowser 模块和很多命令行工具共用的标准环境变量，容易被误读。

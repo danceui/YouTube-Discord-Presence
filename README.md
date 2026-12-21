@@ -1,6 +1,6 @@
 # Chrome YT Music/Video → Discord Rich Presence
 
-把 Chrome 里 YouTube Music 网页版正在播放的歌，显示成 Discord 的 “Listening to（歌名、歌手、专辑封面、进度条）” 状态；把正在看的 YouTube 视频显示成 “Watching（标题、频道、缩略图，不显示时长）”。仅支持 macOS，需要 Python 3.10+。
+把 Chrome 里 YouTube Music 网页版正在播放的歌，显示成 Discord 的 “Listening to（歌名、歌手、专辑封面、进度条）” 状态；把正在看的 YouTube 视频网页版显示成 “Watching（标题、频道、缩略图，不显示时长）”。仅支持 macOS，需要 Python 3.10+。
 
 ## 工作原理
 
@@ -26,9 +26,9 @@ chrome_reader.py  ──►  main.py（每 2 秒轮询，检测切歌/暂停/拖
 
 ## 准备
 
-1. **建 Discord 应用**：打开 [Discord Developer Portal](https://discord.com/developers/applications)，点击New Application。
-   - `YouTube Music`：命名`YouTube Music`，复制 **Application ID**，粘贴到 `DISCORD_CLIENT_ID`。
-   - `YouTube Video`：命名 `YouTube Video`，复制 **Application ID**，粘贴到 `YOUTUBE_CLIENT_ID`。
+1. **建 Discord 应用**：打开 [Discord Developer Portal](https://discord.com/developers/applications)，点击 New Application。
+   - `YouTube Music`：命名 `YouTube Music`，复制 **Application ID**，粘贴到 `YT_MUSIC_CLIENT_ID`。
+   - `YouTube Video`：命名 `YouTube Video`，复制 **Application ID**，粘贴到 `YT_VIDEO_CLIENT_ID`。
 2. **Chrome 设置**：菜单栏 **显示 → 开发者 → 允许 Apple 事件中的 JavaScript**（View → Developer → Allow JavaScript from Apple Events）。
 3. **自动化权限**：首次运行时 macOS 会询问是否允许终端控制 Google Chrome，点允许。若误点拒绝，去 系统设置 → 隐私与安全性 → 自动化 里打开。
 4. **Discord 设置**：用户设置 → 活动隐私 → 打开「与他人分享你的活动状态」。
@@ -117,8 +117,8 @@ osascript -e 'tell application "Google Chrome" to count windows'
 
 | 变量 | 默认 | 说明 |
 | --- | --- | --- |
-| `DISCORD_CLIENT_ID` | 空 | YouTube Music 用的 Discord 应用 ID，留空 = 不显示音乐 |
-| `YOUTUBE_CLIENT_ID` | 空 | YouTube Video 用的 Discord 应用 ID，留空 = 不显示视频 |
+| `YT_MUSIC_CLIENT_ID` | 空 | YouTube Music 用的 Discord 应用 ID，留空 = 不显示音乐 |
+| `YT_VIDEO_CLIENT_ID` | 空 | YouTube Video 用的 Discord 应用 ID，留空 = 不显示视频 |
 | `CHROME_APP` | `Google Chrome` | 也可以是 `Google Chrome Beta` 等 |
 | `READ_ERROR_GRACE` | `30` | 读取 Chrome 连续出错超过 N 秒才清除卡片；之前保持原状态，避免偶发超时导致闪烁 |
 | `POLL_INTERVAL` | `2` | 轮询间隔（秒） |
