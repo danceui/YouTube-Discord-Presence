@@ -2,6 +2,10 @@
 
 把 Chrome 里 YouTube Music 网页版正在播放的歌，显示成 Discord 的 “Listening to（歌名、歌手、专辑封面、进度条）” 状态；把正在看的 YouTube 视频网页版显示成 “Watching（标题、频道、缩略图，不显示时长）”。仅支持 macOS，需要 Python 3.10+。
 
+<p align="center">
+  <img src="docs/images/dc_presence.png" alt="Discord 个人资料中的效果：正在听 YouTube Music（歌名、歌手、专辑封面、进度条），正在观看 YouTube Video（标题、频道、缩略图）" width="411">
+</p>
+
 ## 工作原理
 
 ```
